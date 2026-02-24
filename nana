@@ -1,0 +1,467 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+
+local validKeys = {
+    ["wdsawmiasmdwimasmdw2keyowner"] = true,
+    ["chino2323gfugffggfgfgffgfgf"] = true,
+}
+
+local espBoxes = {}
+local nameGuis = {}
+local espEnabled = true
+
+-- Utility: Create smooth frame with rounded corners and subtle border
+local function createSmoothFrame(size, position, parent)
+    local frame = Instance.new("Frame")
+    frame.Size = size
+    frame.Position = position
+    frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    frame.BorderSizePixel = 0
+    frame.ClipsDescendants = true
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Parent = parent
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = frame
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(180, 0, 0)
+    stroke.Thickness = 1.5
+    stroke.Transparency = 0.7
+    stroke.Parent = frame
+
+    return frame
+end
+
+local function createButton(text, posY, parent)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.9, 0, 0, 40)
+    btn.Position = UDim2.new(0.05, 0, 0, posY)
+    btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = true
+    btn.TextColor3 = Color3.fromRGB(255, 100, 100)
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextSize = 20
+    btn.Text = text
+    btn.AnchorPoint = Vector2.new(0, 0)
+    btn.Parent = parent
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 8)
+    btnCorner.Parent = btn
+
+    btn.MouseEnter:Connect(function()
+        btn.BackgroundColor3 = Color3.fromRGB(70, 20, 20)
+        btn.TextColor3 = Color3.fromRGB(255, 150, 150)
+    end)
+    btn.MouseLeave:Connect(function()
+        btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+        btn.TextColor3 = Color3.fromRGB(255, 100, 100)
+    end)
+
+    return btn
+end
+
+local function createESPBox(adornParent)
+    local box = Instance.new("BoxHandleAdornment")
+    box.Adornee = adornParent
+    box.AlwaysOnTop = true
+    box.ZIndex = 10
+    box.Size = Vector3.new(4, 6, 2)
+    box.Color3 = Color3.new(1, 0, 0)
+    box.Transparency = 0.5
+    box.Parent = adornParent
+    return box
+end
+
+local function createNameGui(adornParent, playerName)
+    local billboard = Instance.new("BillboardGui")
+    billboard.Adornee = adornParent
+    billboard.AlwaysOnTop = true
+    billboard.Size = UDim2.new(0, 100, 0, 30)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.Name = "ESPNameGui"
+
+    local textLabel = Instance.new("TextLabel")
+    textLabel.Parent = billboard
+    textLabel.Size = UDim2.new(1, 0, 1, 0)
+    textLabel.BackgroundTransparency = 1
+    textLabel.Text = playerName
+    textLabel.TextColor3 = Color3.fromRGB(255, 0, 0)
+    textLabel.Font = Enum.Font.Code
+    textLabel.TextSize = 20
+    textLabel.TextStrokeTransparency = 0.5
+    textLabel.TextScaled = true
+    textLabel.TextWrapped = true
+
+    billboard.Parent = adornParent
+    return billboard
+end
+
+local function addESPToCharacter(char, plr)
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if hrp and not espBoxes[char] then
+        local box = createESPBox(hrp)
+        espBoxes[char] = box
+
+        local nameGui = createNameGui(hrp, plr.Name)
+        nameGuis[char] = nameGui
+
+        if not espEnabled then
+            box.Visible = false
+            nameGui.Enabled = false
+        end
+    end
+end
+
+local function removeESPFromCharacter(char)
+    if espBoxes[char] then
+        espBoxes[char]:Destroy()
+        espBoxes[char] = nil
+    end
+    if nameGuis[char] then
+        nameGuis[char]:Destroy()
+        nameGuis[char] = nil
+    end
+end
+
+local function setESPVisibility(visible)
+    for _, box in pairs(espBoxes) do
+        box.Visible = visible
+    end
+    for _, gui in pairs(nameGuis) do
+        gui.Enabled = visible
+    end
+end
+
+local function setupPlayerESP(plr)
+    if plr.Character then
+        addESPToCharacter(plr.Character, plr)
+    end
+    plr.CharacterAdded:Connect(function(char)
+        addESPToCharacter(char, plr)
+    end)
+    plr.CharacterRemoving:Connect(function(char)
+        removeESPFromCharacter(char)
+    end)
+end
+
+local function promptKey()
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "KeyPromptGui"
+    screenGui.Parent = player:WaitForChild("PlayerGui")
+
+    local frame = createSmoothFrame(UDim2.new(0, 360, 0, 170), UDim2.new(0.5, 0, 0.5, 0), screenGui)
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -20, 0, 40)
+    title.Position = UDim2.new(0, 10, 0, 10)
+    title.BackgroundTransparency = 1
+    title.Text = "Enter Key"
+    title.TextColor3 = Color3.fromRGB(255, 80, 80)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 28
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local textbox = Instance.new("TextBox")
+    textbox.Size = UDim2.new(0.9, 0, 0, 40)
+    textbox.Position = UDim2.new(0.05, 0, 0, 60)
+    textbox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    textbox.TextColor3 = Color3.fromRGB(255, 100, 100)
+    textbox.Font = Enum.Font.GothamSemibold
+    textbox.TextSize = 22
+    textbox.ClearTextOnFocus = true
+    textbox.PlaceholderText = "Key"
+    textbox.Parent = frame
+
+    local infoLabel = Instance.new("TextLabel")
+    infoLabel.Size = UDim2.new(1, -20, 0, 25)
+    infoLabel.Position = UDim2.new(0, 10, 0, 110)
+    infoLabel.BackgroundTransparency = 1
+    infoLabel.TextColor3 = Color3.fromRGB(255, 60, 60)
+    infoLabel.Font = Enum.Font.Gotham
+    infoLabel.TextSize = 16
+    infoLabel.Text = ""
+    infoLabel.TextXAlignment = Enum.TextXAlignment.Center
+    infoLabel.Parent = frame
+
+    local confirmed = false
+
+    local function cleanup()
+        screenGui:Destroy()
+    end
+
+    local function onEnterPressed()
+        if validKeys[textbox.Text] then
+            confirmed = true
+            cleanup()
+        else
+            infoLabel.Text = "Incorrect key, please try again."
+            textbox.Text = ""
+        end
+    end
+
+    textbox.FocusLost:Connect(function(enterPressed)
+        if enterPressed then
+            onEnterPressed()
+        end
+    end)
+
+    local dragging
+    local dragInput
+    local dragStart
+    local startPos
+
+    local function update(input)
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    frame.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            update(input)
+        end
+    end)
+
+    repeat
+        RunService.Heartbeat:Wait()
+    until confirmed
+
+    return true
+end
+
+local function createTeleportGui()
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "VloxyTPGui"
+    screenGui.ResetOnSpawn = false
+    screenGui.Parent = player:WaitForChild("PlayerGui")
+
+    local frame = createSmoothFrame(UDim2.new(0, 280, 0, 360), UDim2.new(0.5, 0, 0.5, 0), screenGui)
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -20, 0, 40)
+    title.Position = UDim2.new(0, 10, 0, 10)
+    title.BackgroundTransparency = 1
+    title.Text = "Vloxy TP"
+    title.TextColor3 = Color3.fromRGB(255, 80, 80)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 28
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local subLabel = Instance.new("TextLabel")
+    subLabel.Size = UDim2.new(1, -20, 0, 18)
+    subLabel.Position = UDim2.new(0, 10, 0, 52)
+    subLabel.BackgroundTransparency = 1
+    subLabel.Text = "made https://discord.gg/GjQFdSvg"
+    subLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+    subLabel.Font = Enum.Font.Gotham
+    subLabel.TextSize = 14
+    subLabel.TextXAlignment = Enum.TextXAlignment.Left
+    subLabel.Parent = frame
+
+    local setTP1Btn = createButton("Set TP 1", 90, frame)
+    local gotoTP1Btn = createButton("Go to TP 1 (E)", 140, frame)
+    local setTP2Btn = createButton("Set TP 2", 190, frame)
+    local gotoTP2Btn = createButton("Go to TP 2 (R)", 240, frame)
+    local toggleESPBtn = createButton("Toggle ESP", 290, frame)
+
+    local tp1 = nil
+    local tp2 = nil
+    local tp1Marker = nil
+    local tp2Marker = nil
+    local tp1Beam = nil
+    local tp2Beam = nil
+
+    local function createMarker()
+        local part = Instance.new("Part")
+        part.Shape = Enum.PartType.Ball
+        part.Material = Enum.Material.Neon
+        part.Color = Color3.fromRGB(255, 0, 0)
+        part.Anchored = true
+        part.CanCollide = false
+        part.Size = Vector3.new(2, 2, 2)
+        part.Name = "TPMarker"
+        part.Transparency = 0
+        part.Parent = workspace
+        return part
+    end
+
+    local function createBeam(hrp, marker)
+        local beam = Instance.new("Beam")
+        local att0 = Instance.new("Attachment", hrp)
+        local att1 = Instance.new("Attachment", marker)
+        beam.Attachment0 = att0
+        beam.Attachment1 = att1
+        beam.FaceCamera = true
+        beam.Color = ColorSequence.new(Color3.fromRGB(255, 0, 0))
+        beam.Width0 = 0.1
+        beam.Width1 = 0.1
+        beam.Transparency = NumberSequence.new(0.3)
+        beam.Parent = hrp
+        return beam, att0, att1
+    end
+
+    local function getHRP()
+        if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            return player.Character.HumanoidRootPart
+        end
+        return nil
+    end
+
+    setTP1Btn.MouseButton1Click:Connect(function()
+        local hrp = getHRP()
+        if hrp then
+            tp1 = hrp.Position
+            if tp1Marker then tp1Marker:Destroy() end
+            tp1Marker = createMarker()
+            tp1Marker.Position = tp1 + Vector3.new(0, 1, 0)
+            if tp1Beam then tp1Beam:Destroy() end
+            tp1Beam = createBeam(hrp, tp1Marker)
+            setTP1Btn.Text = "TP 1 Set!"
+            wait(1)
+            setTP1Btn.Text = "Set TP 1"
+        end
+    end)
+
+    gotoTP1Btn.MouseButton1Click:Connect(function()
+        local hrp = getHRP()
+        if tp1 and hrp then
+            hrp.CFrame = CFrame.new(tp1)
+        else
+            gotoTP1Btn.Text = "TP 1 Not Set!"
+            wait(1)
+            gotoTP1Btn.Text = "Go to TP 1 (E)"
+        end
+    end)
+
+    setTP2Btn.MouseButton1Click:Connect(function()
+        local hrp = getHRP()
+        if hrp then
+            tp2 = hrp.Position
+            if tp2Marker then tp2Marker:Destroy() end
+            tp2Marker = createMarker()
+            tp2Marker.Position = tp2 + Vector3.new(0, 1, 0)
+            if tp2Beam then tp2Beam:Destroy() end
+            tp2Beam = createBeam(hrp, tp2Marker)
+            setTP2Btn.Text = "TP 2 Set!"
+            wait(1)
+            setTP2Btn.Text = "Set TP 2"
+        end
+    end)
+
+    gotoTP2Btn.MouseButton1Click:Connect(function()
+        local hrp = getHRP()
+        if tp2 and hrp then
+            hrp.CFrame = CFrame.new(tp2)
+        else
+            gotoTP2Btn.Text = "TP 2 Not Set!"
+            wait(1)
+            gotoTP2Btn.Text = "Go to TP 2 (R)"
+        end
+    end)
+
+    toggleESPBtn.MouseButton1Click:Connect(function()
+        espEnabled = not espEnabled
+        setESPVisibility(espEnabled)
+        toggleESPBtn.Text = espEnabled and "Disable ESP" or "Enable ESP"
+    end)
+
+    -- Keyboard shortcuts for teleport
+    UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if gameProcessed then return end
+        if input.UserInputType == Enum.UserInputType.Keyboard then
+            local hrp = getHRP()
+            if input.KeyCode == Enum.KeyCode.E then
+                if tp1 and hrp then
+                    hrp.CFrame = CFrame.new(tp1)
+                end
+            elseif input.KeyCode == Enum.KeyCode.R then
+                if tp2 and hrp then
+                    hrp.CFrame = CFrame.new(tp2)
+                end
+            end
+        end
+    end)
+
+    -- Setup ESP for all players except local player
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr ~= player then
+            setupPlayerESP(plr)
+        end
+    end
+
+    Players.PlayerAdded:Connect(function(plr)
+        if plr ~= player then
+            setupPlayerESP(plr)
+        end
+    end)
+
+    -- Draggable frame functionality
+    local dragging
+    local dragInput
+    local dragStart
+    local startPos
+
+    local function update(input)
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    frame.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            update(input)
+        end
+    end)
+end
+
+-- Main
+local success = promptKey()
+if success then
+    createTeleportGui()
+end
